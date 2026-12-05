@@ -1,0 +1,59 @@
+name: Deploy Taxi Alhassan
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract website
+        run: |
+          mkdir extracted site
+          unzip -q Taxi-Alhassan-New-Map-50-50-FIXED.zip -d extracted
+
+          if [ -f extracted/taxi_alhassan_real/index.html ]; then
+            cp -R extracted/taxi_alhassan_real/. site/
+          elif [ -f extracted/index.html ]; then
+            cp -R extracted/. site/
+          else
+            INDEX=$(find extracted -type f -name index.html | head -n 1)
+            if [ -z "$INDEX" ]; then
+              echo "index.html not found"
+              exit 1
+            fi
+            ROOT="${INDEX%/index.html}"
+            cp -R "$ROOT"/. site/
+          fi
+
+          test -f site/index.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
